@@ -24,7 +24,7 @@ kb10uy 自身にとっての「最強の日本語コーディングフォント�
 
 Monaspace は 5 つのスタイルがあるので、それぞれを合成元に選んだサブファミリーをビルドしています。
 
-サブファミリー名として貴ガス元素 Neon, Argon, Krypton, Xenon, Radon に対応するように、ハロゲン元素 Fluorine, Chlorine, Bromine, Iodine, Astatine という名前を設定しています。これは Monaspace の Reserved Name を回避する必要があるためです。
+サブファミリー名として貴ガス元素 Neon, Argon, Krypton, Xenon, Radon に対応するように、ハロゲン元素からとって Fluorine, Chlorine, Bromine, Iodine, Astatine という名前を設定しています。これは Monaspace の Reserved Name を回避する必要があるためです。
 
 ### JuliaMono からさらに多くの Unicode 記号
 
@@ -39,6 +39,11 @@ Long Momiage Mono の一番の主張点はここで、kb10uy が Lean を書く�
 ![ひらがな「へ」とカタカナ「ヘ」、漢数字「一」と長音符「ー」、波ダッシュと全角チルダ、全角スペースを標準表示と機能オンで比較](./docs/images/highlight-japanese.png)
 
 後述の Font Feature により、日本語特有の紛らわしいグリフを区別しやすくすることが可能です。
+
+### Momiage Mono から受け継がれている思想
+
+- 和文の上端をはみ出させることにより欧文グリフの比率の維持と等ピッチ化を達成する
+- `East_Asian_Width: A` は半角に統一する
 
 
 ## 合成元からオミットされている機能
