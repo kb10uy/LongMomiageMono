@@ -8,13 +8,26 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib.tables import otTables as ot
 
-from config import TEXT_RISE, width
+from config import NERD_ICON_SCALE, TEXT_RISE, width
 
 CENTER = 997
 HEIGHT = round(2000 * 19 / 14)
 BOTTOM = CENTER - HEIGHT // 2
 TOP = BOTTOM + HEIGHT
 POWERLINE = set(range(0xE0B0, 0xE0CF)) | {0xE0D2, 0xE0D4}
+NERD_CENTER = 614
+
+
+def nerd_icon_transform(source, cp, name, cell):
+    if cp in POWERLINE:
+        return separator_transform(source, name, cell)
+
+    # Scale around the cell center. Keep the other Powerline Extras graphics
+    # in their original positions so they still align with their neighbors.
+    growth = 1 if 0xE0B0 <= cp <= 0xE0D7 else NERD_ICON_SCALE
+    scale = cell / source["hmtx"][name][0] * growth
+    dx = cell / 2 * (1 - growth)
+    return scale, 0, 0, scale, dx, CENTER - scale * NERD_CENTER
 
 
 def separator_transform(source, name, cell):

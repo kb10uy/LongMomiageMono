@@ -17,7 +17,7 @@ from accessibility import add_accessibility
 from config import CELL, FAMILIES, NERD, OUT, REVISION, ROOT, SRC, STYLES, TEXT_RISE, VERSION, width
 from julia_features import import_julia_features
 from release import package_release
-from terminal import BOTTOM, CENTER, POWERLINE, TOP, align_monaspace, position_above_marks, separator_transform
+from terminal import BOTTOM, TOP, align_monaspace, nerd_icon_transform, position_above_marks
 
 
 def supplement(font, weight, skew):
@@ -50,20 +50,13 @@ def supplement(font, weight, skew):
                     dx = -CELL
                 if advance != 2 * CELL and kind != "Co":
                     dy = TEXT_RISE
-            shear = skew
-            if filename == NERD:
-                shear = 0
-                scale = CELL / original
-                dx = 0
-                dy = CENTER - scale * 614
-            dx -= 700 * shear
             pen = TTGlyphPen(None)
             target = Cu2QuPen(pen, 1, reverse_direction=True) if "CFF " in source else pen
             outline = DecomposingRecordingPen(glyphs)
             glyphs[name].draw(outline)
-            transform = (scale, 0, scale * shear, scale, dx, dy)
-            if filename == NERD and cp in POWERLINE:
-                transform = separator_transform(source, name, CELL)
+            transform = (scale, 0, scale * skew, scale, dx - 700 * skew, dy)
+            if filename == NERD:
+                transform = nerd_icon_transform(source, cp, name, CELL)
             outline.replay(TransformPen(target, transform))
             glyph = pen.glyph()
             glyph.recalcBounds(None)

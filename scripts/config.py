@@ -15,6 +15,7 @@ FAMILIES = {"Neon": "Fluorine", "Argon": "Chlorine", "Krypton": "Bromine",
             "Xenon": "Iodine", "Radon": "Astatine"}
 STYLES = ("Regular", "Bold", "Italic", "BoldItalic")
 NERD = "SymbolsNerdFontMono-Regular.ttf"
+NERD_ICON_SCALE = 1.5
 
 
 CELL = 1240
