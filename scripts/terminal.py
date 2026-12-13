@@ -13,6 +13,7 @@ from config import TEXT_RISE, width
 CENTER = 997
 HEIGHT = round(2000 * 19 / 14)
 BOTTOM = CENTER - HEIGHT // 2
+TOP = BOTTOM + HEIGHT
 POWERLINE = set(range(0xE0B0, 0xE0CF)) | {0xE0D2, 0xE0D4}
 
 

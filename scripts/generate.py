@@ -17,7 +17,7 @@ from accessibility import add_accessibility
 from config import CELL, FAMILIES, NERD, OUT, REVISION, ROOT, SRC, STYLES, TEXT_RISE, VERSION, width
 from julia_features import import_julia_features
 from release import package_release
-from terminal import CENTER, POWERLINE, align_monaspace, position_above_marks, separator_transform
+from terminal import BOTTOM, CENTER, POWERLINE, TOP, align_monaspace, position_above_marks, separator_transform
 
 
 def supplement(font, weight, skew):
@@ -224,9 +224,9 @@ def set_metadata(font, family, style, bold, italic, skew):
     font.recalcTimestamp = False
     os2.recalcUnicodeRanges(font)
     os2.recalcCodePageRanges(font)
-    # Share the text line center with the terminal graphics.
-    os2.sTypoAscender, os2.sTypoDescender = CENTER + 1000, CENTER - 1000
-    font["hhea"].ascent, font["hhea"].descent = CENTER + 1300, CENTER - 1300
+    # Match the full terminal row in both sets of horizontal line metrics.
+    os2.sTypoAscender, os2.sTypoDescender = TOP, BOTTOM
+    font["hhea"].ascent, font["hhea"].descent = TOP, BOTTOM
     glyf = font["glyf"]
     os2.sTypoLineGap = font["hhea"].lineGap = 0
     os2.usWinAscent = max(getattr(g, "yMax", 0) for g in glyf.glyphs.values())

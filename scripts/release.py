@@ -11,7 +11,7 @@ from fontTools.ttLib import TTFont
 from accessibility import FEATURES
 from config import FAMILIES, NERD, OUT, REVISION, ROOT, SRC, STYLES, VERSION, width
 from julia_features import TAGS
-from terminal import BOTTOM, HEIGHT, POWERLINE
+from terminal import BOTTOM, POWERLINE, TOP
 
 DEST = OUT / "release" / VERSION
 JULIA_SAMPLES = "g @ Jj 0 * a ` -> f r ` ==== <!-- == 𝒜 () ⠁ 𝒜 EME (_) 3 7 ~ l <= i ,".split()
@@ -59,10 +59,14 @@ def validate(path, family, style, icons):
     require(len(cmap) == 64791 and icons <= cmap.keys(), "character coverage")
     require(all(metrics[n][0] == width(cp) for cp, n in cmap.items()), "advance widths")
     require(f["maxp"].numGlyphs <= 65535, "glyph count")
-    require((f["OS/2"].sTypoAscender, f["OS/2"].sTypoDescender) == (1997, -3), "baseline")
+    os2, hhea = f["OS/2"], f["hhea"]
+    require((os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap) == (TOP, BOTTOM, 0),
+            "OS/2 terminal line metrics")
+    require((hhea.ascent, hhea.descent, hhea.lineGap) == (TOP, BOTTOM, 0),
+            "hhea terminal line metrics")
     for cp in ({0x2502, 0x2588} | POWERLINE) & cmap.keys():
         g = f["glyf"][cmap[cp]]
-        require(abs(g.yMin - BOTTOM) <= 1 and abs(g.yMax - BOTTOM - HEIGHT) <= 1,
+        require(abs(g.yMin - BOTTOM) <= 1 and abs(g.yMax - TOP) <= 1,
                 f"terminal height U+{cp:04X}")
 
     font = hb.Font(hb.Face(path.read_bytes()))
