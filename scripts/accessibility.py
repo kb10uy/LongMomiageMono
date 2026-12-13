@@ -7,7 +7,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib.tables import otTables as ot
 
-FEATURES = {"JSPC": "　", "JKAN": "ヘベペー", "JHAN": "一二工", "JWAV": "～"}
+FEATURES = {"LSPC": "　", "LKAN": "ヘベペー", "LHAN": "一二工", "LWAV": "～"}
 
 
 def polygon(pen, points):

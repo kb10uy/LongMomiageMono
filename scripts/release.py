@@ -122,8 +122,9 @@ def package_release():
     files = {name: ROOT / name for name in ("README.md", "OFL.txt", "LICENSE")}
     if (ROOT / "CREDITS.md").is_file():
         files["CREDITS.md"] = ROOT / "CREDITS.md"
-    for name in ("docs/BUILD.md", "docs/accessibility.png", "docs/families.png"):
-        files[name] = ROOT / name
+    files["docs/BUILD.md"] = ROOT / "docs/BUILD.md"
+    for source in sorted((ROOT / "docs/images").glob("*.png")):
+        files[source.relative_to(ROOT).as_posix()] = source
     for source in sorted((ROOT / "licenses").rglob("*")):
         if source.is_file() and source.suffix in (".txt", ".md"):
             files[source.relative_to(ROOT).as_posix()] = source
