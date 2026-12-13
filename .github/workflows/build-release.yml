@@ -1,0 +1,45 @@
+name: Build release fonts
+
+on:
+  push:
+    tags:
+      - '**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.14'
+          cache: pip
+
+      - name: Install build dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Fetch and verify font sources
+        run: bash scripts/setup.bash
+
+      - name: Build and validate fonts
+        run: python scripts/generate.py --jobs 2
+
+      - name: Verify release checksums
+        run: |
+          cd "dist/release/$(cat VERSION)"
+          sha256sum -c SHA256SUMS
+
+      - name: Upload release archives
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: LongMomiageMono-release
+          path: dist/release/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
