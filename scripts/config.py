@@ -1,0 +1,27 @@
+"""Shared build paths, font families and character metrics."""
+from pathlib import Path
+from unicodedata import category, east_asian_width
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = (ROOT / "VERSION").read_text().strip()
+MAJOR, MINOR, PATCH = map(int, VERSION.split("."))
+if not (0 <= MINOR < 100 and 0 <= PATCH < 10):
+    raise ValueError("The OpenType revision uses two minor digits and one patch digit")
+REVISION = f"{MAJOR}.{MINOR:02}{PATCH}"
+SRC = ROOT / "fonts"
+OUT = ROOT / "dist"
+
+FAMILIES = {"Neon": "Fluorine", "Argon": "Chlorine", "Krypton": "Bromine",
+            "Xenon": "Iodine", "Radon": "Astatine"}
+STYLES = ("Regular", "Bold", "Italic", "BoldItalic")
+NERD = "SymbolsNerdFontMono-Regular.ttf"
+
+
+CELL = 1240
+
+
+def width(cp):
+    char = chr(cp)
+    if category(char) in ("Mn", "Me", "Cf"):
+        return 0
+    return CELL * (2 if east_asian_width(char) in "WF" else 1)
