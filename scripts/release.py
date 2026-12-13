@@ -119,7 +119,9 @@ def package_release():
             name = f"LongMomiageMono{family}-{style}.ttf"
             validate(OUT / name, family, style, icons)
             families[family][name] = OUT / name
-    files = {name: ROOT / name for name in ("README.md", "OFL.txt", "CREDITS.md", "LICENSE")}
+    files = {name: ROOT / name for name in ("README.md", "OFL.txt", "LICENSE")}
+    if (ROOT / "CREDITS.md").is_file():
+        files["CREDITS.md"] = ROOT / "CREDITS.md"
     for name in ("docs/BUILD.md", "docs/accessibility.png", "docs/families.png"):
         files[name] = ROOT / name
     for source in sorted((ROOT / "licenses").rglob("*")):

@@ -5,6 +5,8 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
+from config import TEXT_RISE
+
 TAGS = {
     f"{prefix}{i + 1:02}": private + chr(65 + i)
     for prefix, private, count in (("ss", "JSS", 20), ("cv", "JCV", 7))
@@ -81,7 +83,7 @@ def import_julia_features(font, path, cell, skew=0):
             outline = DecomposingRecordingPen(outlines)
             outlines[name].draw(outline)
             pen = TTGlyphPen(None)
-            outline.replay(TransformPen(pen, (scale, 0, scale * skew, scale, -700 * skew, 0)))
+            outline.replay(TransformPen(pen, (scale, 0, scale * skew, scale, -700 * skew, TEXT_RISE)))
             glyph = pen.glyph()
             glyph.recalcBounds(None)
             ids[dest] = len(glyf.glyphOrder)

@@ -18,6 +18,7 @@ NERD = "SymbolsNerdFontMono-Regular.ttf"
 
 
 CELL = 1240
+TEXT_RISE = 100
 
 
 def width(cp):

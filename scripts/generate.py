@@ -14,7 +14,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 from accessibility import add_accessibility
-from config import CELL, FAMILIES, NERD, OUT, REVISION, ROOT, SRC, STYLES, VERSION, width
+from config import CELL, FAMILIES, NERD, OUT, REVISION, ROOT, SRC, STYLES, TEXT_RISE, VERSION, width
 from julia_features import import_julia_features
 from release import package_release
 from terminal import CENTER, POWERLINE, align_monaspace, position_above_marks, separator_transform
@@ -42,10 +42,14 @@ def supplement(font, weight, skew):
             if advance and original:
                 scale = min(scale, advance / original)
             dx = (advance - original * scale) / 2
-            if filename.startswith("JuliaMono") and category(chr(cp)) in ("Mn", "Me"):
-                # Preserve the source's cell-relative offsets over the preceding cell.
-                dx = -CELL
             dy = 57 if "CFF " in source else 0
+            if filename.startswith("JuliaMono"):
+                kind = category(chr(cp))
+                if kind in ("Mn", "Me"):
+                    # Preserve the source's cell-relative offsets over the preceding cell.
+                    dx = -CELL
+                if advance != 2 * CELL and kind != "Co":
+                    dy = TEXT_RISE
             shear = skew
             if filename == NERD:
                 shear = 0
@@ -220,7 +224,7 @@ def set_metadata(font, family, style, bold, italic, skew):
     font.recalcTimestamp = False
     os2.recalcUnicodeRanges(font)
     os2.recalcCodePageRanges(font)
-    # At 14 px with a 19 px line height the underscore touches the lower edge.
+    # Share the text line center with the terminal graphics.
     os2.sTypoAscender, os2.sTypoDescender = CENTER + 1000, CENTER - 1000
     font["hhea"].ascent, font["hhea"].descent = CENTER + 1300, CENTER - 1300
     glyf = font["glyf"]
