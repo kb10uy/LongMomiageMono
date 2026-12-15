@@ -14,7 +14,7 @@ Experimental project based on Momiage Mono
 Long Momiage Mono は、[Momiage Mono](https://github.com/kb10uy/MomiageMono) の思想を継承しつつ新しい合成元と便利な機能を追加したフォントです。
 kb10uy 自身にとっての「最強の日本語コーディングフォント」を目指して設計されています。
 
-合成元は [Monaspace](https://github.com/githubnext/monaspace), [JuliaMono](https://github.com/cormullion/juliamono), [源ノ角ゴシック](https://github.com/adobe-fonts/source-han-sans), [源ノ明朝](https://github.com/adobe-fonts/source-han-serif), [Nerd Fonts (Patcher)](https://github.com/ryanoasis/nerd-fonts) です。この順にグリフを追加し、全体のバランスを調整しています。また、合成元のフォントの機能は可能な限り維持しています。
+合成元は [Monaspace](https://github.com/githubnext/monaspace), [JuliaMono](https://github.com/cormullion/juliamono), [源ノ角ゴシック](https://github.com/adobe-fonts/source-han-sans), [源ノ明朝](https://github.com/adobe-fonts/source-han-serif), [Stick](https://github.com/fontworks-fonts/Stick), [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic), [Nerd Fonts (Patcher)](https://github.com/ryanoasis/nerd-fonts) です。この順にグリフを追加し、全体のバランスを調整しています。また、合成元のフォントの機能は可能な限り維持しています。
 
 ## 特長
 
@@ -26,7 +26,16 @@ Monaspace は 5 つのスタイルがあるので、それぞれを合成元に�
 
 サブファミリー名として貴ガス元素 Neon, Argon, Krypton, Xenon, Radon に対応するように、ハロゲン元素からとって Fluorine, Chlorine, Bromine, Iodine, Astatine という名前を設定しています。これは Monaspace の Reserved Name を回避する必要があるためです。
 
-和文は基本的に源ノ角ゴシックですが、スラブセリフの Xenon を元にした Iodine だけは源ノ明朝を合成しています。源ノ明朝に収録されていない一部の漢字 (CJK 統合漢字拡張 B の 74 字) は源ノ角ゴシックで補っているため、収録文字は全サブファミリーで同じです。
+和文も欧文のスタイルに合わせてサブファミリーごとに選んでいます。
+
+| サブファミリー | 和文 |
+|---|---|
+| Fluorine, Chlorine | 源ノ角ゴシック |
+| Bromine | Stick (Regular は線を細く、Bold は太く加工) |
+| Iodine | 源ノ明朝 |
+| Astatine | Zen Maru Gothic |
+
+各和文フォントに収録されていない文字は源ノ角ゴシックで補っているため、収録文字は全サブファミリーで同じです。ただし Bromine と Astatine では、JIS 第 2 水準より外の漢字などが源ノ角ゴシックの字形になります。
 
 ### JuliaMono からさらに多くの Unicode 記号
 
@@ -56,9 +65,9 @@ Long Momiage Mono の一番の主張点はここで、kb10uy が Lean を書く�
 
 JuliaMono は Static Weights なため、Monaspace の Variable Weights の対応は省かれています。別にコンソールでそんな細かくウェイト調整したくなることもないだろうし……
 
-### 源ノ角ゴシック・源ノ明朝の IVS
+### 和文フォントの IVS
 
-Unicode カバー率を上げようとした代償としてグリフのスロットが上限 65535 個に対して残り 80 個未満となってしまっているため、源ノ角ゴシック・源ノ明朝の異体字 (IVS) はオミットされています。
+Unicode カバー率を上げようとした代償としてグリフのスロットが上限 65535 個に対して残り 80 個未満となってしまっているため、和文フォントの異体字 (IVS) はオミットされています。
 
 
 ## Font Feature
@@ -157,7 +166,7 @@ Character Variants:
 | タグ | 表示の変化 |
 |---|---|
 | `LSPC` | 全角スペース(U+3000)の可視化 |
-| `LKAN` | カタカナ「ヘ・ベ・ペ」の頂点を鋭角にして左端に短い縦棒を付ける。長音符「ー」の左端にも短い縦棒を付ける (Iodine では明朝体の字形を保ったまま左端に縦棒だけを付ける) |
+| `LKAN` | カタカナ「ヘ・ベ・ペ」の頂点を鋭角にして左端に短い縦棒を付ける。長音符「ー」の左端にも短い縦棒を付ける (Bromine, Iodine, Astatine では元の字形を保ったまま左端に縦棒だけを付ける) |
 | `LHAN` | 漢字とカタカナの区別化。漢字「一・二・工」の横画の右端に明朝体風のうろこを付与する (Iodine は元から明朝体のうろこがあるため、この機能はありません) |
 | `LWAV` | 全角チルダ(U+FF5E)と波ダッシュ(U+301C)の区別化。前者を上部に配置する |
 

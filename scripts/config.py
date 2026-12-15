@@ -14,12 +14,24 @@ OUT = ROOT / "dist"
 FAMILIES = {"Neon": "Fluorine", "Argon": "Chlorine", "Krypton": "Bromine",
             "Xenon": "Iodine", "Radon": "Astatine"}
 STYLES = ("Regular", "Bold", "Italic", "BoldItalic")
-# Japanese glyph sources in priority order. Source Han Sans fills the few
-# ideographs that Source Han Serif lacks, so every family keeps the same cmap.
+# Japanese glyph sources in priority order. Source Han Sans fills the
+# ideographs that the others lack, so every family keeps the same cmap.
 HAN = {label: ("SourceHanSans",) for label in FAMILIES.values()}
+HAN["Bromine"] = ("Stick", "SourceHanSans")
 HAN["Iodine"] = ("SourceHanSerif", "SourceHanSans")
+HAN["Astatine"] = ("ZenMaruGothic", "SourceHanSans")
 HAN_NAMES = {"SourceHanSans": ("Source Han Sans", "源ノ角ゴシック"),
-             "SourceHanSerif": ("Source Han Serif", "源ノ明朝")}
+             "SourceHanSerif": ("Source Han Serif", "源ノ明朝"),
+             "Stick": ("Stick", "ステッキ"),
+             "ZenMaruGothic": ("Zen Maru Gothic", "Zen Maru Gothic")}
+HAN_EXTENSIONS = {"SourceHanSans": "otf", "SourceHanSerif": "otf"}
+# Stick has a single weight. Adjust its strokes by these font units to match
+# Monaspace Krypton, writing the results next to the downloaded source.
+STROKE_ADJUST = {"Stick-Regular.ttf": ("Stick.ttf", -15), "Stick-Bold.ttf": ("Stick.ttf", 25)}
+
+
+def han_file(name, weight):
+    return f"{name}-{weight}.{HAN_EXTENSIONS.get(name, 'ttf')}"
 NERD = "SymbolsNerdFontMono-Regular.ttf"
 NERD_ICON_SCALE = 1.5
 

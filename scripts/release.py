@@ -136,8 +136,8 @@ def package_release():
     for source in sorted((ROOT / "licenses").rglob("*")):
         if source.is_file() and source.suffix in (".txt", ".md"):
             files[source.relative_to(ROOT).as_posix()] = source
-    for name in ("Monaspace", "JuliaMono", "SourceHanSans", "SourceHanSerif", "SymbolsNerdFontMono",
-                 "NerdFonts"):
+    for name in ("Monaspace", "JuliaMono", "SourceHanSans", "SourceHanSerif", "Stick",
+                 "ZenMaruGothic", "SymbolsNerdFontMono", "NerdFonts"):
         if f"licenses/{name}.txt" not in files:
             raise FileNotFoundError(name)
     if "licenses/icons/SOURCES.md" not in files:

@@ -19,13 +19,16 @@ def polygon(pen, points):
     pen.closePath()
 
 
-def serif_accent(original, bold, skew):
-    # Keep the Mincho stroke and add a short vertical accent at its left end.
+def unslant(original, skew):
+    return [(x - skew * (y - 700), y) for x, y in original.coordinates]
+
+
+def left_accent(original, skew, stem):
+    # Keep the source stroke and add a short vertical accent at its left end.
     pen = TTGlyphPen(None)
     original.draw(pen, None)
-    upright = [(x - skew * (y - 700), y) for x, y in original.coordinates]
+    upright = unslant(original, skew)
     left = min(x for x, _ in upright)
-    stem = 200 if bold else 130
     top = max(y for x, y in upright if x < left + stem)
     draw = TransformPen(pen, (1, 0, skew, 1, -700 * skew, 0))
     polygon(draw, [(left, top - 60), (left, top + 255), (left + stem, top + 255),
@@ -33,11 +36,38 @@ def serif_accent(original, bold, skew):
     return pen.glyph()
 
 
-def alternate(char, original, bold, skew, serif):
+def terminals(original, bold, skew):
+    # Add a Mincho-style triangle above the right end of each horizontal bar.
+    # Straight on-curve top edges run rightward in clockwise TrueType contours.
+    pen = TTGlyphPen(None)
+    original.draw(pen, None)
+    draw = TransformPen(pen, (1, 0, skew, 1, -700 * skew, 0))
+    upright = unslant(original, skew)
+    start = 0
+    for end in original.endPtsOfContours:
+        indices = [i for i in range(start, end + 1) if original.flags[i] & 1]
+        start = end + 1
+        for i, j in zip(indices, indices[1:] + indices[:1]):
+            (x0, y0), (x, y) = upright[i], upright[j]
+            # Some sources draw horizontal bars rising slightly to the right.
+            if x - x0 < 500 or x < 1700 or abs(y - y0) > (x - x0) / 10:
+                continue
+            # Match the proportions of the Source Han Sans alternates.
+            rise, span = (165, 380) if y > 1000 else (250 if bold else 225, 480)
+            slope = (y - y0) / (x - x0)
+            apex = x - round(span * 0.58)
+            polygon(draw, [(x - span, y - span * slope - 30),
+                           (apex, y - (x - apex) * slope + rise), (x, y - 30)])
+    return pen.glyph()
+
+
+def alternate(char, original, bold, skew, kind, stroke):
     pen = TTGlyphPen(None)
     draw = TransformPen(pen, (1, 0, skew, 1, -700 * skew, 0))
-    if serif and char in "ヘベペー":
-        return serif_accent(original, bold, skew)
+    if kind != "sans" and char in "ヘベペー":
+        return left_accent(original, skew, (200 if bold else 130) if kind == "serif" else stroke)
+    if kind == "other" and char in "一二工":
+        return terminals(original, bold, skew)
     if char == "　":
         # Four inward-facing corners. Leave the center empty.
         w = 120 if bold else 90
@@ -111,10 +141,16 @@ def alternate(char, original, bold, skew, serif):
     return pen.glyph()
 
 
-def add_accessibility(font, bold, skew, serif=False):
+def add_accessibility(font, bold, skew, source="SourceHanSans"):
+    # The original alternates are drawn for Source Han Sans. Other sources keep
+    # their own strokes and only receive the distinguishing accents.
+    kind = {"SourceHanSans": "sans", "SourceHanSerif": "serif"}.get(source, "other")
+    serif = kind == "serif"
     glyf = font["glyf"]
     metrics = font["hmtx"].metrics
     cmap = font.getBestCmap().copy()
+    bar = glyf[cmap[0x4E00]]
+    stroke = bar.yMax - bar.yMin
     table = font["GSUB"].table
     records = table.FeatureList.FeatureRecord
     previous = records.copy()
@@ -125,8 +161,9 @@ def add_accessibility(font, bold, skew, serif=False):
                 continue
             cp = ord(char)
             name = cmap[cp]
-            if char in "　～一二工":
-                # Separate these inputs from Hangul fillers, U+301C and Kangxi radicals.
+            if char in "　～一二工" or sum(n == name for n in cmap.values()) > 1:
+                # Separate these inputs from Hangul fillers, U+301C, Kangxi radicals
+                # and hiragana that some sources draw with the same glyph.
                 alias = f"jp{cp:X}"
                 glyf[alias] = deepcopy(glyf[name])
                 metrics[alias] = metrics[name]
@@ -135,7 +172,7 @@ def add_accessibility(font, bold, skew, serif=False):
                     if subtable.isUnicode() and cp in subtable.cmap:
                         subtable.cmap[cp] = alias
             dest = f"jp{cp:X}.alt"
-            glyph = alternate(char, glyf[name], bold, skew, serif)
+            glyph = alternate(char, glyf[name], bold, skew, kind, stroke)
             glyph.recalcBounds(None)
             glyf[dest] = glyph
             metrics[dest] = metrics[name][0], glyph.xMin
