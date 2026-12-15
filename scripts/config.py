@@ -25,6 +25,9 @@ HAN_NAMES = {"SourceHanSans": ("Source Han Sans", "源ノ角ゴシック"),
              "Stick": ("Stick", "ステッキ"),
              "ZenMaruGothic": ("Zen Maru Gothic", "Zen Maru Gothic")}
 HAN_EXTENSIONS = {"SourceHanSans": "otf", "SourceHanSerif": "otf"}
+# Size and position corrections that bring each source close to Source Han Sans:
+# (scale, scale for kana, dx, dy) in source units around the ideographic em box centre.
+HAN_ADJUST = {"Stick": (1.07, 1.07, -10, 8), "ZenMaruGothic": (1.0, 1.09, 0, 0)}
 # Stick has a single weight. Adjust its strokes by these font units to match
 # Monaspace Krypton, writing the results next to the downloaded source.
 STROKE_ADJUST = {"Stick-Regular.ttf": ("Stick.ttf", -15), "Stick-Bold.ttf": ("Stick.ttf", 25)}

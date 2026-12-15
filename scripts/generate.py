@@ -6,6 +6,8 @@ from unicodedata import category
 
 from fontTools import subset
 from fontTools.fontBuilder import FontBuilder
+from fontTools.misc.transform import Transform
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
@@ -14,7 +16,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 from accessibility import add_accessibility
-from config import (CELL, FAMILIES, HAN, HAN_NAMES, NERD, OUT, REVISION, ROOT, SRC, STYLES, TEXT_RISE,
+from config import (CELL, FAMILIES, HAN, HAN_ADJUST, HAN_NAMES, NERD, OUT, REVISION, ROOT, SRC, STYLES, TEXT_RISE,
                     VERSION, han_file, width)
 from julia_features import import_julia_features
 from release import package_release
@@ -22,12 +24,34 @@ from sources import prepare_sources
 from terminal import BOTTOM, TOP, align_monaspace, nerd_icon_transform, position_above_marks
 
 
+KANA = ((0x3040, 0x30FF), (0x31F0, 0x31FF), (0xFF66, 0xFF9D))
+
+
+def adjust_han(source, cp, outline, scale, dx):
+    # Enlarge and move a Japanese glyph around the centre of the ideographic em box,
+    # limiting the enlargement so that the outline stays within its cell.
+    size, kana, ax, ay = HAN_ADJUST.get(source, (1, 1, 0, 0))
+    factor = kana if any(a <= cp <= b for a, b in KANA) else size
+    bounds = BoundsPen(None)
+    outline.replay(bounds)
+    if factor > 1 and bounds.bounds:
+        x0, _, x1, _ = bounds.bounds
+        limits = [factor]
+        if x1 > 500:
+            limits.append(((width(cp) - dx) / scale - 500 - ax) / (x1 - 500))
+        if x0 < 500:
+            limits.append((500 + ax + dx / scale) / (500 - x0))
+        factor = max(min(limits), 1)
+    return Transform().translate(500 + ax, 380 + ay).scale(factor).translate(-500, -380)
+
+
 def supplement(font, weight, skew, han):
     # Share supplemental glyphs across the families of a given style and Japanese source.
     seen = set(font.getBestCmap())
     seen.discard(0x0312)  # Krypton lacks this combining mark.
     julia = f"JuliaMono-{weight}.ttf"
-    files = [NERD, julia, *(han_file(name, weight) for name in han)]
+    origin = {han_file(name, weight): name for name in han}
+    files = [NERD, julia, *origin]
     taken = {}
     for filename in files:
         source = TTFont(SRC / filename)
@@ -72,6 +96,9 @@ def supplement(font, weight, skew, han):
             outline = DecomposingRecordingPen(glyphs)
             glyphs[name].draw(outline)
             transform = (scale, 0, scale * skew, scale, dx - 700 * skew, dy)
+            if japanese:
+                transform = Transform(*transform).transform(
+                    adjust_han(origin[filename], cp, outline, scale, dx))
             if filename == NERD:
                 transform = nerd_icon_transform(source, cp, name, CELL)
             outline.replay(TransformPen(target, transform))

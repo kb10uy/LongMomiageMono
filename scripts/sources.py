@@ -30,7 +30,11 @@ def adjust_strokes(source, target, strength):
             outline = slot.outline
             glyph.numberOfContours = len(outline.contours)
             glyph.endPtsOfContours = list(outline.contours)
+            # FreeType grows the outline towards the top right. Shift it back by
+            # half the strength so that the glyph keeps its centre.
             glyph.coordinates = GlyphCoordinates(outline.points)
+            glyph.coordinates.translate((-strength / 2, -strength / 2))
+            glyph.coordinates.toInt()
             glyph.flags = array("B", [tag & 1 for tag in outline.tags])
             glyph.program = Program()
             glyph.program.fromBytecode(b"")
