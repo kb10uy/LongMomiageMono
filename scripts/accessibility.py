@@ -8,6 +8,8 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib.tables import otTables as ot
 
 FEATURES = {"LSPC": "　", "LKAN": "ヘベペー", "LHAN": "一二工", "LWAV": "～"}
+# Mincho ideographs already end their horizontal strokes with triangular terminals.
+SERIF_UNCHANGED = "一二工"
 
 
 def polygon(pen, points):
@@ -17,9 +19,25 @@ def polygon(pen, points):
     pen.closePath()
 
 
-def alternate(char, original, bold, skew):
+def serif_accent(original, bold, skew):
+    # Keep the Mincho stroke and add a short vertical accent at its left end.
+    pen = TTGlyphPen(None)
+    original.draw(pen, None)
+    upright = [(x - skew * (y - 700), y) for x, y in original.coordinates]
+    left = min(x for x, _ in upright)
+    stem = 200 if bold else 130
+    top = max(y for x, y in upright if x < left + stem)
+    draw = TransformPen(pen, (1, 0, skew, 1, -700 * skew, 0))
+    polygon(draw, [(left, top - 60), (left, top + 255), (left + stem, top + 255),
+                   (left + stem, top - 60)])
+    return pen.glyph()
+
+
+def alternate(char, original, bold, skew, serif):
     pen = TTGlyphPen(None)
     draw = TransformPen(pen, (1, 0, skew, 1, -700 * skew, 0))
+    if serif and char in "ヘベペー":
+        return serif_accent(original, bold, skew)
     if char == "　":
         # Four inward-facing corners. Leave the center empty.
         w = 120 if bold else 90
@@ -93,7 +111,7 @@ def alternate(char, original, bold, skew):
     return pen.glyph()
 
 
-def add_accessibility(font, bold, skew):
+def add_accessibility(font, bold, skew, serif=False):
     glyf = font["glyf"]
     metrics = font["hmtx"].metrics
     cmap = font.getBestCmap().copy()
@@ -103,6 +121,8 @@ def add_accessibility(font, bold, skew):
     for tag, chars in FEATURES.items():
         mapping = {}
         for char in chars:
+            if serif and char in SERIF_UNCHANGED:
+                continue
             cp = ord(char)
             name = cmap[cp]
             if char in "　～一二工":
@@ -115,11 +135,13 @@ def add_accessibility(font, bold, skew):
                     if subtable.isUnicode() and cp in subtable.cmap:
                         subtable.cmap[cp] = alias
             dest = f"jp{cp:X}.alt"
-            glyph = alternate(char, glyf[name], bold, skew)
+            glyph = alternate(char, glyf[name], bold, skew, serif)
             glyph.recalcBounds(None)
             glyf[dest] = glyph
             metrics[dest] = metrics[name][0], glyph.xMin
             mapping[name] = dest
+        if not mapping:
+            continue
         record = ot.FeatureRecord()
         record.FeatureTag = tag
         record.Feature = ot.Feature()
@@ -134,7 +156,8 @@ def add_accessibility(font, bold, skew):
     table.FeatureList.FeatureCount = len(records)
     index = {id(record): i for i, record in enumerate(records)}
     old = [index[id(record)] for record in previous]
-    added = [i for i, record in enumerate(records) if record.FeatureTag in FEATURES]
+    kept = {id(record) for record in previous}
+    added = [i for i, record in enumerate(records) if id(record) not in kept]
     for entry in table.ScriptList.ScriptRecord:
         script = entry.Script
         for lang in [script.DefaultLangSys] + [r.LangSys for r in script.LangSysRecord]:

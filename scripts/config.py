@@ -14,6 +14,12 @@ OUT = ROOT / "dist"
 FAMILIES = {"Neon": "Fluorine", "Argon": "Chlorine", "Krypton": "Bromine",
             "Xenon": "Iodine", "Radon": "Astatine"}
 STYLES = ("Regular", "Bold", "Italic", "BoldItalic")
+# Japanese glyph sources in priority order. Source Han Sans fills the few
+# ideographs that Source Han Serif lacks, so every family keeps the same cmap.
+HAN = {label: ("SourceHanSans",) for label in FAMILIES.values()}
+HAN["Iodine"] = ("SourceHanSerif", "SourceHanSans")
+HAN_NAMES = {"SourceHanSans": ("Source Han Sans", "源ノ角ゴシック"),
+             "SourceHanSerif": ("Source Han Serif", "源ノ明朝")}
 NERD = "SymbolsNerdFontMono-Regular.ttf"
 NERD_ICON_SCALE = 1.5
 

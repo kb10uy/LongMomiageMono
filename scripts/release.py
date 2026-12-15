@@ -8,8 +8,8 @@ import ots
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
-from accessibility import FEATURES
-from config import FAMILIES, NERD, OUT, REVISION, ROOT, SRC, STYLES, VERSION, width
+from accessibility import FEATURES, SERIF_UNCHANGED
+from config import FAMILIES, HAN, HAN_NAMES, NERD, OUT, REVISION, ROOT, SRC, STYLES, VERSION, width
 from julia_features import TAGS
 from terminal import BOTTOM, POWERLINE, TOP
 
@@ -27,7 +27,10 @@ def validate(path, family, style, icons):
     f = TTFont(path)
     require("fvar" not in f and "glyf" in f, "static TrueType outlines")
     feature_tags = {r.FeatureTag for r in f["GSUB"].table.FeatureList.FeatureRecord}
-    require(set(TAGS.values()) | set(FEATURES) <= feature_tags, "GSUB features")
+    serif = HAN[family][0] == "SourceHanSerif"
+    # Mincho ideographs need no LHAN alternates, so serif families omit the feature.
+    tags = {tag for tag, chars in FEATURES.items() if not (serif and chars == SERIF_UNCHANGED)}
+    require(set(TAGS.values()) | tags <= feature_tags, "GSUB features")
     require("JSSS" in {r.FeatureTag for r in f["GPOS"].table.FeatureList.FeatureRecord}, "GPOS features")
     cmap = f.getBestCmap()
     metrics = f["hmtx"].metrics
@@ -41,7 +44,7 @@ def validate(path, family, style, icons):
     designers = names.getDebugName(9) or ""
     for designer in ("kb10uy", "Lettermatic", "cormullion", "西塚涼子"):
         require(designer in designers, f"designer {designer}")
-    for lang, keyword in ((0x409, "Source Han Sans"), (0x411, "源ノ角ゴシック")):
+    for lang, keyword in zip((0x409, 0x411), HAN_NAMES[HAN[family][0]]):
         description = names.getName(10, 3, 1, lang)
         require(description and keyword in description.toUnicode(), f"description {lang:#x}")
     require(names.getDebugName(11) == "https://github.com/kb10uy/LongMomiageMono", "project URL")
@@ -92,8 +95,9 @@ def validate(path, family, style, icons):
     base = ids(sample)
     for tag, chars in FEATURES.items():
         alt = ids(sample, **{tag: True})
+        expected = set(chars) - set(SERIF_UNCHANGED if serif else "")
         require(len(alt) == len(base) == len(sample), tag)
-        require({c for c, a, b in zip(sample, base, alt) if a != b} == set(chars), tag)
+        require({c for c, a, b in zip(sample, base, alt) if a != b} == expected, tag)
     for text in ("x̂y", "x̄y", "x⃗y", "a̲b", "X̂Y", "A⃗B", "α⃗β"):
         gids, pos = shape(text)
         require(len(gids) == 3 and pos[1].x_advance == 0, text)
@@ -132,7 +136,8 @@ def package_release():
     for source in sorted((ROOT / "licenses").rglob("*")):
         if source.is_file() and source.suffix in (".txt", ".md"):
             files[source.relative_to(ROOT).as_posix()] = source
-    for name in ("Monaspace", "JuliaMono", "SourceHanSans", "SymbolsNerdFontMono", "NerdFonts"):
+    for name in ("Monaspace", "JuliaMono", "SourceHanSans", "SourceHanSerif", "SymbolsNerdFontMono",
+                 "NerdFonts"):
         if f"licenses/{name}.txt" not in files:
             raise FileNotFoundError(name)
     if "licenses/icons/SOURCES.md" not in files:

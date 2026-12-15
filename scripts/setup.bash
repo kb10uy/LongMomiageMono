@@ -21,6 +21,10 @@ fetch julia.zip https://github.com/cormullion/juliamono/releases/download/v0.63.
 unzip -jo var.zip '*Var.ttf'
 unzip -o julia.zip JuliaMono-Regular.ttf JuliaMono-Bold.ttf LICENSE
 fetch SourceHanSans-Bold.otf "$adobe/OTF/Japanese/SourceHanSans-Bold.otf" 371a9376a7c4293cfc7dcd9b09ea29084ceb71abea494350b6d3d8825bb71700
+serif=https://raw.githubusercontent.com/adobe-fonts/source-han-serif/2.003R
+fetch SourceHanSerif-Regular.otf "$serif/OTF/Japanese/SourceHanSerif-Regular.otf" 066dfd35dbcb96f953ebd72eb182169c3cec6b7c0f18be22f1b6e3936ac6ac20
+fetch SourceHanSerif-Bold.otf "$serif/OTF/Japanese/SourceHanSerif-Bold.otf" ae6cdb0ede937fb1fec5371d352569b7f0c39e3532b0337e1cd0ee0397571467
+fetch HanSerif.txt "$serif/LICENSE.txt" 9ff5bb567e1b92c801fc1069e5fbf992ff8efccacb9db94e5959a5b3ba9bb903
 fetch nerd.zip https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc
 unzip -o nerd.zip SymbolsNerdFontMono-Regular.ttf
 unzip -p nerd.zip LICENSE > Nerd.txt
