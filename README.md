@@ -159,7 +159,7 @@ Character Variants:
 
 ### Long Momiage Mono 独自
 
-![LSPC、LKAN、LHAN、LWAV の有効化前後を比較。全角スペース、仮名と長音符、漢字、全角チルダを区別しやすくする](./docs/images/features-japanese.png)
+![LSPC、LKAN、LHAN、LWAV をタグなしの状態とファミリーごとに比較。全角スペース、仮名と長音符、漢字、全角チルダを区別しやすくする](./docs/images/features-japanese.png)
 
 一部の日本語関連のグリフを区別しやすくするため Character Variant が追加されています。こちらも独自タグで制御できます。
 
