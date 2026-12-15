@@ -10,7 +10,7 @@ bash scripts/setup.bash
 python scripts/generate.py
 ```
 
-`scripts/setup.bash` は素材を `fonts/` に取得し、SHA-256 を照合してから展開します。照合エラーの場合はファイル名と取得元を確認し、該当ファイルだけを退避して再実行します。メモリが不足する場合は `python scripts/generate.py --jobs 1` で直列実行できます。
+`scripts/setup.bash` は素材を `fonts/` に取得し、SHA-256 を照合してから展開します。照合エラーの場合はファイル名と取得元を確認し、該当ファイルだけを退避して再実行します。メモリが不足する場合は `python scripts/generate.py --jobs 1` で直列実行できます。Stick の Regular と Bold は、`scripts/generate.py` が最初に FreeType で線の太さを調整して `fonts/` に生成します。
 
 ## 配布候補を作る
 

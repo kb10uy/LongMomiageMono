@@ -6,6 +6,8 @@ from unicodedata import category
 
 from fontTools import subset
 from fontTools.fontBuilder import FontBuilder
+from fontTools.misc.transform import Transform
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
@@ -14,35 +16,74 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 from accessibility import add_accessibility
-from config import CELL, FAMILIES, NERD, OUT, REVISION, ROOT, SRC, STYLES, TEXT_RISE, VERSION, width
+from config import (CELL, FAMILIES, HAN, HAN_ADJUST, HAN_NAMES, NERD, OUT, REVISION, ROOT, SRC, STYLES, TEXT_RISE,
+                    VERSION, han_file, width)
 from julia_features import import_julia_features
 from release import package_release
+from sources import prepare_sources
 from terminal import BOTTOM, TOP, align_monaspace, nerd_icon_transform, position_above_marks
 
 
-def supplement(font, weight, skew):
-    # Share supplemental glyphs across the five families of a given style.
+KANA = ((0x3040, 0x30FF), (0x31F0, 0x31FF), (0xFF66, 0xFF9D))
+
+
+def adjust_han(source, cp, outline, scale, dx):
+    # Enlarge and move a Japanese glyph around the centre of the ideographic em box,
+    # limiting the enlargement so that the outline stays within its cell.
+    size, kana, ax, ay = HAN_ADJUST.get(source, (1, 1, 0, 0))
+    factor = kana if any(a <= cp <= b for a, b in KANA) else size
+    bounds = BoundsPen(None)
+    outline.replay(bounds)
+    if factor > 1 and bounds.bounds:
+        x0, _, x1, _ = bounds.bounds
+        limits = [factor]
+        if x1 > 500:
+            limits.append(((width(cp) - dx) / scale - 500 - ax) / (x1 - 500))
+        if x0 < 500:
+            limits.append((500 + ax + dx / scale) / (500 - x0))
+        factor = max(min(limits), 1)
+    return Transform().translate(500 + ax, 380 + ay).scale(factor).translate(-500, -380)
+
+
+def supplement(font, weight, skew, han):
+    # Share supplemental glyphs across the families of a given style and Japanese source.
     seen = set(font.getBestCmap())
     seen.discard(0x0312)  # Krypton lacks this combining mark.
-    files = [NERD, f"JuliaMono-{weight}.ttf", f"SourceHanSans-{weight}.otf"]
+    julia = f"JuliaMono-{weight}.ttf"
+    origin = {han_file(name, weight): name for name in han}
+    files = [NERD, julia, *origin]
+    taken = {}
     for filename in files:
         source = TTFont(SRC / filename)
         glyphs = source.getGlyphSet()
-        for cp, name in source.getBestCmap().items():
+        japanese = filename not in (NERD, julia)
+        if japanese and source["head"].unitsPerEm != 1000:
+            raise ValueError(f"{filename}: Japanese sources are expected to use 1000 UPM")
+        cmap = source.getBestCmap()
+        users = {}
+        for cp, name in cmap.items():
+            users.setdefault(name, []).append(cp)
+        for cp, name in cmap.items():
             if cp in seen or (filename == NERD and cp < 0xE000):
                 continue
             seen.add(cp)
             advance = width(cp)
+            # Characters sharing a glyph, such as a Kangxi radical and its ideograph,
+            # follow the Japanese source that supplied the first of them.
+            shared = [taken[o] for o in users[name] if o in taken and width(o) == advance]
+            if japanese and shared:
+                yield cp, *shared[0]
+                continue
             original = glyphs[name].width
             scale = CELL / 1200
-            if "CFF " in source:
+            if japanese:
                 scale = 2
                 if original >= 900:
                     scale = 2.4 if advance == 2 * CELL else 2.2
             if advance and original:
                 scale = min(scale, advance / original)
             dx = (advance - original * scale) / 2
-            dy = 57 if "CFF " in source else 0
+            dy = 57 if japanese else 0
             if filename.startswith("JuliaMono"):
                 kind = category(chr(cp))
                 if kind in ("Mn", "Me"):
@@ -55,12 +96,18 @@ def supplement(font, weight, skew):
             outline = DecomposingRecordingPen(glyphs)
             glyphs[name].draw(outline)
             transform = (scale, 0, scale * skew, scale, dx - 700 * skew, dy)
+            if japanese:
+                transform = Transform(*transform).transform(
+                    adjust_han(origin[filename], cp, outline, scale, dx))
             if filename == NERD:
                 transform = nerd_icon_transform(source, cp, name, CELL)
             outline.replay(TransformPen(target, transform))
             glyph = pen.glyph()
             glyph.recalcBounds(None)
-            yield cp, glyph, (advance, getattr(glyph, "xMin", 0))
+            metric = advance, getattr(glyph, "xMin", 0)
+            if japanese:
+                taken[cp] = glyph, metric
+            yield cp, glyph, metric
 
 
 def enable_code_ligatures(font):
@@ -118,10 +165,10 @@ def prepare_base(source, bold, italic):
     return font
 
 
-def supplemental_glyphs(font, weight, skew):
+def supplemental_glyphs(font, weight, skew, han):
     shared = {}
     extra = {}
-    for cp, glyph, metric in supplement(font, weight, skew):
+    for cp, glyph, metric in supplement(font, weight, skew, han):
         name = f"lmm{cp:X}"
         # Preserve U+2800 as a distinct blank for the JSSQ braille lookup.
         if cp != 0x2800:
@@ -166,13 +213,13 @@ def merge_glyphs(font, extra):
     return cmap
 
 
-def set_metadata(font, family, style, bold, italic, skew):
+def set_metadata(font, family, style, bold, italic, skew, han):
     subfamily = style.replace("BoldItalic", "Bold Italic")
     ps = family.replace(" ", "") + "-" + style
     names = font["name"]
     designers = ["kb10uy", names.getDebugName(9)]
     names.names = [n for n in names.names if n.nameID >= 256]
-    for path in ("JuliaMono-Regular.ttf", "SourceHanSans-Regular.otf"):
+    for path in ("JuliaMono-Regular.ttf", *(han_file(name, "Regular") for name in han)):
         with TTFont(SRC / path) as source:
             designers.append(source["name"].getDebugName(9))
     values = {
@@ -186,7 +233,7 @@ def set_metadata(font, family, style, bold, italic, skew):
         8: "kb10uy",
         9: ", ".join(filter(None, designers)),
         10: (f"{family} is a monospaced programming font for Japanese and Latin text. "
-             "It combines Monaspace, Source Han Sans and JuliaMono with Nerd Fonts icons."),
+             f"It combines Monaspace, {HAN_NAMES[han[0]][0]} and JuliaMono with Nerd Fonts icons."),
         11: "https://github.com/kb10uy/LongMomiageMono",
         12: "https://github.com/kb10uy",
         13: "SIL Open Font License 1.1. See OFL.txt and licenses/ for credits and terms.",
@@ -196,7 +243,7 @@ def set_metadata(font, family, style, bold, italic, skew):
     }
     names.setName(
         f"{family} は、日本語と欧文を併記できるプログラミング用等幅フォントです。"
-        "Monaspace、源ノ角ゴシック、JuliaMono を合成し、Nerd Fonts のアイコンを収録しています。",
+        f"Monaspace、{HAN_NAMES[han[0]][1]}、JuliaMono を合成し、Nerd Fonts のアイコンを収録しています。",
         10, 3, 1, 0x411,
     )
     for key, value in values.items():
@@ -232,25 +279,26 @@ def build_style(style):
     italic = style in ("Italic", "BoldItalic")
     weight = "Bold" if bold else "Regular"
     skew = tan(radians(11)) if italic else 0
-    extra = None
+    extras = {}
     for source, label in FAMILIES.items():
         family = "Long Momiage Mono " + label
         font = prepare_base(source, bold, italic)
-        if extra is None:
-            extra = supplemental_glyphs(font, weight, skew)
-        cmap = merge_glyphs(font, extra)
+        han = HAN[label]
+        if han not in extras:
+            extras[han] = supplemental_glyphs(font, weight, skew, han)
+        cmap = merge_glyphs(font, extras[han])
         enable_code_ligatures(font)
         # Reclaim replaced glyphs before Iodine temporarily crosses 65535 IDs.
         removed = prune_unused(font)
         import_julia_features(font, SRC / f"JuliaMono-{weight}.ttf", CELL, skew)
-        add_accessibility(font, bold, skew)
+        add_accessibility(font, bold, skew, han[0])
         position_above_marks(font, CELL, skew)
         removed += prune_unused(font)
         total = len(font.getGlyphOrder())
         print(f"{family} {style}: {total} glyphs ({removed} unused removed)", flush=True)
         if total > 65535:
             raise ValueError(f"{family} {style} exceeds the glyph limit by {total - 65535}")
-        ps = set_metadata(font, family, style, bold, italic, skew)
+        ps = set_metadata(font, family, style, bold, italic, skew, han)
         path = OUT / (ps + ".ttf")
         font.save(path)
         with TTFont(path) as check:
@@ -263,6 +311,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=4, choices=range(1, 5))
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
+    prepare_sources()
     with ProcessPoolExecutor(max_workers=args.jobs, mp_context=get_context("spawn")) as pool:
         list(pool.map(build_style, STYLES))
     package_release()
