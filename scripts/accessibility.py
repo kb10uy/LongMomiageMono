@@ -1,7 +1,9 @@
 """Optional Japanese glyph distinctions, in the 2000 UPM output coordinates."""
 from copy import deepcopy
+from math import hypot
 
 from fontTools.otlLib.builder import buildLookup, buildSingleSubstSubtable
+from fontTools.pens.basePen import BasePen
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -36,6 +38,71 @@ def left_accent(original, skew, stem):
     return pen.glyph()
 
 
+class SamplePen(BasePen):
+    """Flatten each contour into points about every few font units."""
+
+    def __init__(self):
+        super().__init__(None)
+        self.contours = []
+
+    def _moveTo(self, pt):
+        self.contours.append([pt])
+
+    def _lineTo(self, pt):
+        (x0, y0), (x1, y1) = self.contours[-1][-1], pt
+        steps = max(1, round(hypot(x1 - x0, y1 - y0) / 10))
+        self.contours[-1].extend((x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps)
+                                 for i in range(1, steps + 1))
+
+    def _qCurveToOne(self, pt1, pt2):
+        (x0, y0), (x1, y1), (x2, y2) = self.contours[-1][-1], pt1, pt2
+        for i in range(1, 17):
+            t = i / 16
+            u = 1 - t
+            self.contours[-1].append((u * u * x0 + 2 * u * t * x1 + t * t * x2,
+                                      u * u * y0 + 2 * u * t * y1 + t * t * y2))
+
+    def _curveToOne(self, pt1, pt2, pt3):
+        raise NotImplementedError("TrueType outlines have no cubic curves")
+
+
+def outline_samples(original, skew):
+    sampler = SamplePen()
+    original.draw(TransformPen(sampler, (1, 0, -skew, 1, 700 * skew, 0)), None)
+    return sampler.contours
+
+
+def crossings(points, x):
+    # Heights where a closed polyline crosses a vertical line.
+    return [y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1])
+            if (x0 - x) * (x1 - x) < 0]
+
+
+def bar_thickness(original, skew):
+    # Vertical thickness of a horizontal bar such as ー, measured at its middle.
+    points = max(outline_samples(original, skew), key=len)
+    middle = sum(x for x, _ in points) / len(points)
+    heights = crossings(points, middle)
+    return max(heights) - min(heights)
+
+
+def stroke_accent(original, skew, thickness):
+    # Keep the source strokes and add the vertical accent of the Source Han Sans
+    # alternates at the start of the stroke that reaches furthest left: from the
+    # bottom of the stroke end to a little above its top edge.
+    pen = TTGlyphPen(None)
+    original.draw(pen, None)
+    points = min(outline_samples(original, skew), key=lambda c: min(x for x, _ in c))
+    left = min(x for x, _ in points)
+    stem = round(thickness * 0.85)
+    bottom = min(y for x, y in points if x <= left + stem)
+    top = max(crossings(points, left + stem)) + round(thickness * 1.2)
+    draw = TransformPen(pen, (1, 0, skew, 1, -700 * skew, 0))
+    polygon(draw, [(left, bottom), (left, top), (left + stem, top), (left + stem, bottom)])
+    return pen.glyph()
+
+
 def terminals(original, bold, skew):
     # Add a Mincho-style triangle above the right end of each horizontal bar.
     # Straight on-curve top edges run rightward in clockwise TrueType contours.
@@ -61,11 +128,13 @@ def terminals(original, bold, skew):
     return pen.glyph()
 
 
-def alternate(char, original, bold, skew, kind, stroke):
+def alternate(char, original, bold, skew, kind, thickness):
     pen = TTGlyphPen(None)
     draw = TransformPen(pen, (1, 0, skew, 1, -700 * skew, 0))
-    if kind != "sans" and char in "ヘベペー":
-        return left_accent(original, skew, (200 if bold else 130) if kind == "serif" else stroke)
+    if kind == "serif" and char in "ヘベペー":
+        return left_accent(original, skew, 200 if bold else 130)
+    if kind == "other" and char in "ヘベペー":
+        return stroke_accent(original, skew, thickness)
     if kind == "other" and char in "一二工":
         return terminals(original, bold, skew)
     if char == "　":
@@ -149,8 +218,7 @@ def add_accessibility(font, bold, skew, source="SourceHanSans"):
     glyf = font["glyf"]
     metrics = font["hmtx"].metrics
     cmap = font.getBestCmap().copy()
-    bar = glyf[cmap[0x4E00]]
-    stroke = bar.yMax - bar.yMin
+    thickness = bar_thickness(glyf[cmap[0x30FC]], skew) if kind == "other" else None
     table = font["GSUB"].table
     records = table.FeatureList.FeatureRecord
     previous = records.copy()
@@ -172,7 +240,7 @@ def add_accessibility(font, bold, skew, source="SourceHanSans"):
                     if subtable.isUnicode() and cp in subtable.cmap:
                         subtable.cmap[cp] = alias
             dest = f"jp{cp:X}.alt"
-            glyph = alternate(char, glyf[name], bold, skew, kind, stroke)
+            glyph = alternate(char, glyf[name], bold, skew, kind, thickness)
             glyph.recalcBounds(None)
             glyf[dest] = glyph
             metrics[dest] = metrics[name][0], glyph.xMin
