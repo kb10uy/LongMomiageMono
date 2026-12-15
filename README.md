@@ -20,7 +20,7 @@ kb10uy 自身にとっての「最強の日本語コーディングフォント�
 
 ### Monaspace の 5 つのスタイルを継承
 
-![Fluorine, Chlorine, Bromine, Iodine, Astatine のコード例と字形の比較](./docs/images/variants.png)
+![Fluorine, Chlorine, Bromine, Iodine, Astatine のサンプル文と字形の比較](./docs/images/variants.png)
 
 Monaspace は 5 つのスタイルがあるので、それぞれを合成元に選んだサブファミリーをビルドしています。
 
