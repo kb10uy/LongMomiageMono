@@ -12,6 +12,18 @@ python scripts/generate.py
 
 `scripts/setup.bash` は素材を `fonts/` に取得し、SHA-256 を照合してから展開します。照合エラーの場合はファイル名と取得元を確認し、該当ファイルだけを退避して再実行します。メモリが不足する場合は `python scripts/generate.py --jobs 1` で直列実行できます。Stick の Regular と Bold は、`scripts/generate.py` が最初に FreeType で線の太さを調整して `fonts/` に生成します。
 
+## 画像を作る
+
+README の画像と、GitHub リポジトリの Social preview 用の画像は、生成済みの TTF から書き出します。
+
+```sh
+python scripts/generate_images.py
+```
+
+- 8 枚とも `docs/images/` に保存します。このうち `social-card.png` が Social preview 用です。`docs/images/` の PNG は配布 ZIP にも入るため、字形を変更したときは、書き出したあとに `python scripts/release.py` で ZIP を作り直してください。
+- `dist/` 以外の TTF を使うときは `--fonts <ディレクトリ>` を指定します。全ファミリーの Regular と Bold が、配布版と同じファイル名で必要です。
+- `social-card.png` は、リポジトリの Settings › General › Social preview から手動でアップロードしてください。
+
 ## 配布候補を作る
 
 - `VERSION` をバージョンの基準にします。例として 1.0.0 は OpenType の数値 1.000 に対応します。小数部はマイナー 2 桁、パッチ 1 桁です。
