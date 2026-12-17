@@ -9,8 +9,7 @@ from PIL import Image
 
 from config import FAMILIES, HAN, HAN_NAMES, OUT, ROOT
 
-DOCS = ROOT / "docs"
-IMAGES = DOCS / "images"
+IMAGES = ROOT / "docs/images"
 
 NAVY = "#27304a"
 SLATE = "#3d4a70"
@@ -133,7 +132,7 @@ def social_card(fonts):
         canvas.fill(0, top, width, band, BANDS[family])
         canvas.text("イーハトーヴォのquick brown fox", MARGIN, top + 46, 50, family=family, style="Bold")
         canvas.text(family, width - MARGIN, top + 46, 25, family=family, style="Bold", align=1)
-    canvas.save(DOCS / "social-card.png")
+    canvas.save(IMAGES / "social-card.png")
 
 
 def header(fonts):

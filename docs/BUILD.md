@@ -20,9 +20,9 @@ README の画像と、GitHub リポジトリの Social preview 用の画像は�
 python scripts/generate_images.py
 ```
 
-- README の画像 7 枚は `docs/images/` に、Social preview 用の画像は `docs/social-card.png` に保存します。`docs/images/` の PNG は配布 ZIP にも入るため、字形を変更したときは、書き出したあとに `python scripts/release.py` で ZIP を作り直してください。
+- 8 枚とも `docs/images/` に保存します。このうち `social-card.png` が Social preview 用です。`docs/images/` の PNG は配布 ZIP にも入るため、字形を変更したときは、書き出したあとに `python scripts/release.py` で ZIP を作り直してください。
 - `dist/` 以外の TTF を使うときは `--fonts <ディレクトリ>` を指定します。全ファミリーの Regular と Bold が、配布版と同じファイル名で必要です。
-- Social preview は、リポジトリの Settings › General › Social preview から手動でアップロードしてください。
+- `social-card.png` は、リポジトリの Settings › General › Social preview から手動でアップロードしてください。
 
 ## 配布候補を作る
 
