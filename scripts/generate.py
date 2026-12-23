@@ -264,13 +264,11 @@ def set_metadata(font, family, style, bold, italic, skew, han):
     font.recalcTimestamp = False
     os2.recalcUnicodeRanges(font)
     os2.recalcCodePageRanges(font)
-    # Match the full terminal row in both sets of horizontal line metrics.
+    # Match the full terminal row in every set of horizontal line metrics.
     os2.sTypoAscender, os2.sTypoDescender = TOP, BOTTOM
     font["hhea"].ascent, font["hhea"].descent = TOP, BOTTOM
-    glyf = font["glyf"]
+    os2.usWinAscent, os2.usWinDescent = TOP, -BOTTOM
     os2.sTypoLineGap = font["hhea"].lineGap = 0
-    os2.usWinAscent = max(getattr(g, "yMax", 0) for g in glyf.glyphs.values())
-    os2.usWinDescent = -min(getattr(g, "yMin", 0) for g in glyf.glyphs.values())
     return ps
 
 
