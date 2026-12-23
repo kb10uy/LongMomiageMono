@@ -67,6 +67,7 @@ def validate(path, family, style, icons):
             "OS/2 terminal line metrics")
     require((hhea.ascent, hhea.descent, hhea.lineGap) == (TOP, BOTTOM, 0),
             "hhea terminal line metrics")
+    require((os2.usWinAscent, os2.usWinDescent) == (TOP, -BOTTOM), "OS/2 Windows line metrics")
     for cp in ({0x2502, 0x2588} | POWERLINE) & cmap.keys():
         g = f["glyf"][cmap[cp]]
         require(abs(g.yMin - BOTTOM) <= 1 and abs(g.yMax - TOP) <= 1,
